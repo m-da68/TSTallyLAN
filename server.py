@@ -1,6 +1,7 @@
-"""Arduino USB to LAN tally server. Requires pyserial for hardware mode."""
+"""Web tally server for Arduino USB or AVMATRIX LAN."""
 import argparse
 import json
+import ipaddress
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -87,16 +88,25 @@ def handler_for(state, active_low):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--port', help='Arduino serial port, e.g. COM3 or /dev/ttyACM0')
+    sources = parser.add_mutually_exclusive_group(required=True)
+    sources.add_argument('--port', help='Arduino serial port, e.g. COM3 or /dev/ttyACM0')
+    sources.add_argument('--mixer-ip', help='AVMATRIX mixer IPv4 address (experimental)')
+    sources.add_argument('--demo', action='store_true', help='Show simulated states without hardware')
+    parser.add_argument('--local-ip', default='0.0.0.0', help='Local IPv4 interface for mixer UDP')
     parser.add_argument('--http-port', type=int, default=8080)
     parser.add_argument('--active', choices=('low', 'high'), default='low')
-    parser.add_argument('--demo', action='store_true', help='Show simulated states without Arduino')
     args = parser.parse_args()
-    if not args.port and not args.demo:
-        parser.error('specify --port or --demo')
-    if args.port and args.demo:
-        parser.error('use --port or --demo, not both')
-    state = State()
+    if args.mixer_ip:
+        try:
+            ipaddress.IPv4Address(args.mixer_ip)
+            ipaddress.IPv4Address(args.local_ip)
+        except ValueError as exc:
+            parser.error(str(exc))
+        from avmatrix import NetworkState, network_worker
+        state = NetworkState()
+        threading.Thread(target=network_worker, args=(state, args.mixer_ip, args.local_ip), daemon=True).start()
+    else:
+        state = State()
     if args.demo:
         def demo():
             while True:
@@ -104,7 +114,7 @@ def main():
                 state.set_line(f'TALLY,{active}{inactive}{inactive}{inactive},{inactive}{active}{inactive}{inactive}')
                 time.sleep(.5)
         threading.Thread(target=demo, daemon=True).start()
-    else:
+    elif args.port:
         try:
             import serial  # noqa: F401
         except ImportError:
