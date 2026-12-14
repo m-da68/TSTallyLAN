@@ -50,8 +50,8 @@ def serial_worker(state, port):
             time.sleep(2)
 
 PAGE = '''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CAM {cam}</title><style>
-*{{box-sizing:border-box}} body{{margin:0;background:#24272c;color:white;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center}} body.program{{background:#d31522}} body.preview{{background:#008f46}} body.offline{{background:#424752}} h1{{font-size:clamp(4rem,18vw,12rem);margin:0}} p{{font-size:clamp(1.5rem,5vw,3rem);margin:.4em}} small{{opacity:.8}}
-</style></head><body class="offline"><main><h1>CAM {cam}</h1><p id="status">НЕТ СВЯЗИ</p><small>Если связь потеряна, индикатор станет серым</small></main><script>
+*{{box-sizing:border-box}} body{{margin:0;background:#24272c;color:white;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center}} body.program{{background:#d31522}} body.preview{{background:#008f46}} body.offline{{background:#424752}} h1{{font-size:clamp(4rem,18vw,12rem);margin:0}} p{{font-size:clamp(1.5rem,5vw,3rem);margin:.4em}}
+</style></head><body class="offline"><main><h1>CAM {cam}</h1><p id="status">НЕТ СВЯЗИ</p></main><script>
 const labels={{program:'В ЭФИРЕ',preview:'PREVIEW',idle:'НЕ ВЫБРАНА',offline:'НЕТ СВЯЗИ'}};
 async function update(){{try{{let r=await fetch('/api/cam{cam}',{{cache:'no-store',signal:AbortSignal.timeout(1500)}});if(!r.ok)throw Error();let d=await r.json();if(!(d.status in labels))throw Error();document.body.className=d.status;document.getElementById('status').textContent=labels[d.status];}}catch(e){{document.body.className='offline';document.getElementById('status').textContent=labels.offline;}}}}
 update();setInterval(update,500);
@@ -109,6 +109,12 @@ def main():
             import serial  # noqa: F401
         except ImportError:
             parser.error('install pyserial: python -m pip install pyserial')
+        if not hasattr(serial, 'Serial') or not hasattr(serial, 'SerialException'):
+            parser.error(
+                'imported an incompatible serial module from '
+                f'{getattr(serial, "__file__", None)!r}; install pyserial and check '
+                'for a conflicting serial package or local serial.py/serial folder'
+            )
         threading.Thread(target=serial_worker, args=(state, args.port), daemon=True).start()
     server = ThreadingHTTPServer(('0.0.0.0', args.http_port), handler_for(state, args.active == 'low'))
     print(f'Open http://<computer-IP>:{args.http_port}/cam1 (Ctrl+C to stop)', flush=True)
