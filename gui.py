@@ -121,7 +121,10 @@ class App:
             save_settings(ip, port, local)
         except OSError as exc:
             messagebox.showwarning('Настройки не сохранены', str(exc))
-        args = [sys.executable, '-u', str(ROOT / 'server.py'), '--mixer-ip', ip, '--http-port', str(port)]
+        if getattr(sys, 'frozen', False):
+            args = [sys.executable, '--server', '--mixer-ip', ip, '--http-port', str(port)]
+        else:
+            args = [sys.executable, '-u', str(ROOT / 'server.py'), '--mixer-ip', ip, '--http-port', str(port)]
         if local:
             args += ['--local-ip', local]
         env = os.environ.copy()
@@ -226,4 +229,10 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == '--server':
+        # In a frozen build the same executable also runs the web server.
+        del sys.argv[1]
+        import server
+        server.main()
+    else:
+        main()
