@@ -80,9 +80,9 @@ py tools\avmatrix_probe.py 192.168.1.215
 
 ```powershell
 py -3 -m pip install pyinstaller
-py -3 -m PyInstaller --noconfirm --clean --onedir --console --name TSTallyLAN gui.py
+py -3 -m PyInstaller --noconfirm --clean --onefile --windowed --name TSTallyLAN gui.py
 ```
 
-Результат — `dist\TSTallyLAN\TSTallyLAN.exe`. Копируйте и распространяйте **всю папку** `dist\TSTallyLAN`, не только EXE: рядом находятся необходимые файлы. Python на целевом компьютере не требуется. `--console` намеренно оставлен включённым: появляется дополнительное консольное окно для диагностики. Не закрывайте его во время работы; закройте основное окно приложения. Настройки по-прежнему сохраняются в `%APPDATA%\TSTallyLAN\settings.json`.
+Результат — один файл `dist\TSTallyLAN.exe`. Его можно скопировать на другой компьютер с Windows; Python там не нужен. Приложение запускается без консольного окна, журнал сервера доступен внутри программы. При запуске однофайловый EXE временно распаковывает служебные файлы. Настройки сохраняются отдельно в `%APPDATA%\TSTallyLAN\settings.json`.
 
 EXE необходимо собирать под Windows; сборка и запуск на Windows пока не проверены. Брандмауэр Windows может запросить разрешение для программы. Разрешайте доступ только в доверенной частной сети.

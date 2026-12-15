@@ -222,6 +222,32 @@ class App:
         self.root.destroy()
 
 
+def restore_child_output():
+    """Windowed PyInstaller apps set sys.stdout/stderr to None.
+
+    The launcher redirects the server child's Windows stdout handle to a pipe;
+    wrap that handle so the server's print calls and tracebacks reach the GUI.
+    """
+    if sys.stdout is not None:
+        return
+    if sys.platform == 'win32':
+        import ctypes
+        import msvcrt
+        get_handle = ctypes.windll.kernel32.GetStdHandle
+        get_handle.argtypes = [ctypes.c_ulong]
+        get_handle.restype = ctypes.c_void_p
+        handle = get_handle(-11 & 0xffffffff)  # STD_OUTPUT_HANDLE
+        if handle and handle != ctypes.c_void_p(-1).value:
+            try:
+                fd = msvcrt.open_osfhandle(handle, os.O_WRONLY | os.O_BINARY)
+                sys.stdout = os.fdopen(fd, 'w', encoding='utf-8', errors='replace', buffering=1)
+            except OSError:
+                pass
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, 'w', encoding='utf-8')
+    sys.stderr = sys.stdout
+
+
 def main():
     root = tk.Tk()
     App(root)
@@ -232,6 +258,7 @@ if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == '--server':
         # In a frozen build the same executable also runs the web server.
         del sys.argv[1]
+        restore_child_output()
         import server
         server.main()
     else:
